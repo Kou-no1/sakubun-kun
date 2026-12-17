@@ -1,0 +1,9 @@
+{
+  "name": "sakubun-kun",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/layout.test.js tests/offline.test.js",
+    "sw": "node tools/update-sw.mjs"
+  }
+}

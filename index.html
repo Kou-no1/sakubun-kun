@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>さくぶんくん｜まなびたね</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./src/styles.css">
+<script type="module" src="./src/ui.js"></script>
+<script type="module" src="./src/offline.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" class="symbols" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="pencil" viewBox="0 0 24 24"><path d="m4 15-1 6 6-1L21 8q1-1 0-2l-3-3q-1-1-2 0ZM13 6l5 5M4 15l5 5"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+<symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+<symbol id="turn" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M4 10h11a6 6 0 0 1 0 12h-3"/></symbol>
+<symbol id="tools" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h10m5 0h3"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
+</defs></svg>
+<!-- プログラムが最後まで動いたら ui.js が消す。動かなければ、少し待って画面をおおう -->
+<div id="loadError" role="alert"><p>よみこめませんでした。</p><a class="primary" href="">ひらきなおす</a><p>なおらないときは、<br>おとなに しらせてね。</p></div>
+<aside id="saveWarning" hidden><span role="alert">ほぞんできません</span><button id="rescue">かきだす</button></aside>
+<main id="desk">
+  <section id="writer" aria-label="さくぶん">
+    <div class="actions">
+      <div id="count"><svg aria-hidden="true"><use href="#pencil"/></svg>いま <strong id="chars">0</strong> もじ</div>
+      <button id="resume" hidden>つづきから</button>
+      <button class="primary" id="copy" disabled><svg aria-hidden="true"><use href="#book"/></svg>うつす</button>
+    </div>
+    <textarea id="body" disabled aria-label="よこがきの さくぶん" placeholder="ここにかく" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+    <div id="bar">
+      <button id="undo" disabled><svg aria-hidden="true"><use href="#turn"/></svg>もどす</button>
+      <button id="wrap" aria-label="かぎかっこをいれる">「」をいれる</button>
+      <button id="toolsOpen" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#tools"/></svg>どうぐ</button>
+    </div>
+  </section>
+  <section id="preview" aria-label="げんこうようし">
+    <div class="actions"><div id="tabs" aria-label="げんこうようし" role="group"></div><button id="follow" hidden>かくところへ</button></div>
+    <div id="stage">
+      <div id="sheet" aria-hidden="true"></div>
+      <div id="zoom" aria-hidden="true" hidden></div>
+      <button id="hint" hidden aria-label="ひとマスあけ、とじる">ひとマスあけ</button>
+      <button id="retry" hidden>かみをなおす</button>
+    </div>
+    <div id="foot"><a href="#/otona"><svg aria-hidden="true"><use href="#person"/></svg>おとなの<ruby>方<rt>かた</rt></ruby>へ</a></div>
+  </section>
+</main>
+<section id="reading" hidden aria-label="うつす">
+  <header>
+    <button class="back">かくにもどる</button>
+    <div id="location"><strong id="position" role="status"></strong><span id="approx" hidden>このあたりから</span></div>
+    <button id="chooseLine" aria-haspopup="dialog">ぎょうをえらぶ</button>
+  </header>
+  <div id="copyWork">
+    <div id="copyStage"><div id="copySheet" aria-hidden="true"></div></div>
+    <aside id="loupe">
+      <div id="lineScroll" tabindex="0" aria-label="いまのぎょう"><div id="ruler"></div></div>
+      <div id="details" aria-hidden="true"></div>
+    </aside>
+  </div>
+  <footer>
+    <button id="next" class="primary choices">← <span>つぎのぎょう</span></button>
+    <button id="prev" class="choices"><span>まえのぎょう</span> →</button>
+    <div class="zoomButtons"><button id="minus" aria-label="ちいさく">−</button><button id="plus" aria-label="おおきく">＋</button></div>
+  </footer>
+</section>
+<dialog id="linePicker" aria-labelledby="pickTitle">
+  <div class="actions"><h2 id="pickTitle">ぎょうをえらぶ</h2><button id="closePick">とじる</button></div>
+  <div id="pickPages"></div><div id="pickLines"></div>
+</dialog>
+<section id="adults" hidden>
+  <header><h1>おとなの方へ</h1><button class="back">かくにもどる</button></header>
+  <p class="intro">横書きで入力した作文を、縦書きの原稿用紙で確認できます。<br>一行ずつ拡大して紙に写したり、印刷したりできます。<br>代筆・添削・採点はしません。</p>
+  <div id="adultNote" role="status"></div>
+  <section class="panel" id="printing">
+    <h2>印刷 <small>A4 横</small></h2>
+    <div class="choices"><button class="primary" data-print="final">できあがり</button><button data-print="guide">行番号・マス番号つきの見本</button><button data-print="blank">白い原稿用紙１枚</button></div>
+    <p>倍率は100％、余白はなし、ヘッダーとフッターはオフにします。名前の欄は空白で印刷されます。</p>
+  </section>
+  <details class="panel" id="dataBox"><summary>作文とデータ</summary>
+    <h3>書き出し・読み込み</h3>
+    <div class="choices"><button data-export="txt">文章を保存（TXT）</button><button data-export="json">作文を保存（JSON）</button>
+      <button id="loadFile">読み込む</button><input id="file" type="file" accept=".txt,.json" hidden></div>
+    <p>名前は入っていません</p>
+    <p>JSONには題名と名前の行の設定も入ります。読み込みは200KBまで。今の作文を残し、一覧に追加します。</p>
+    <div id="dataNote" role="status"></div>
+    <div class="actions"><h3>この端末の作文</h3><button id="newDoc">新しく書く</button></div>
+    <button id="restore" hidden>もとにもどす</button>
+    <div id="documents"></div>
+    <button class="danger" id="clearAll">全部消す</button>
+  </details>
+  <details class="panel" id="settingsBox"><summary>原稿用紙の書き方と学校の設定</summary>
+    <p>右上から下へ書き、次は左の行に進みます。★は学校や課題で決まりが異なる項目です。学校の見本に合わせてください。</p>
+    <h3>初期設定での書き方</h3>
+    <p><strong>段落の初め ★</strong>　文章の書き始めと新しい段落の初めは、１マス空けます。自動で行が折り返されるときは、続きの文字を一番上から書きます。</p>
+    <p><strong>会話の初め ★</strong>　会話は改行し、開きかぎ（「）を一番上のマスに書きます。</p>
+    <p><strong>会話の２行目以降 ★</strong>　閉じかぎ（」）まで同じ会話が続くときは、次の行の初めを１マス空けます。</p>
+    <p><strong>会話のすぐ後の文 ★</strong>　「と言いました」のように会話から続く文は、改行して一番上のマスから書きます。新しい段落を始めるときは、１マス空けます。</p>
+    <p><strong>句点と閉じかぎ ★</strong>　会話の終わりに句点と閉じかぎが続くときは、二つを同じマスに書きます。</p>
+    <p><strong>行の頭に来る句読点 ★</strong>　読点（、）や句点（。）が次の行の頭に来るときは、前の行の最後のマスに、文字と一緒に書きます。</p>
+    <p><strong>数字 ★</strong>　縦書きでは、例えば「25日」を「二十五日」と表します。横書きの入力欄には打った数字がそのまま残ります。</p>
+    <p><strong>題名と名前 ★</strong>　題名は１行目の上を３マス空けて書き、名前は次の行の下を１マス空けて書きます。題名を入れずに名前の行だけを使う場合は、１行目を空け、２行目を名前用にし、３行目から本文を書きます。</p>
+    <div id="examples"></div>
+    <h3>学校に合わせる</h3>
+    <p>選ぶとすぐに見本と原稿用紙に反映されます。見本には固定の例文を使います。</p>
+    <div id="settings"></div>
+    <button id="defaults">初期設定にもどす</button>
+  </details>
+  <details class="panel"><summary>学習指導要領との対応・使い方の例</summary>
+    <h3>確認済み（要約）</h3>
+    <p>頁は文部科学省『小学校学習指導要領（平成29年告示）解説 国語編』の冊子の頁です。</p>
+    <ul>
+      <li><strong>第１・２学年　知識及び技能（1）ウ（44頁）</strong><br>句読点や会話で使うかぎかっこの使い方を知り、自分の文に使います。</li>
+      <li><strong>第３・４学年　知識及び技能（1）ウ（78頁）</strong><br>どこで改行するかを考えて文章を書き、句読点を適切に打ちます。</li>
+      <li><strong>第３・４学年　Ｂ 書くこと（1）イ（101頁）</strong><br>伝えたいことをはっきりさせ、内容のまとまりで段落を分けます。段落どうしのつながりを考えて文章を組み立てます。</li>
+    </ul>
+    <h3>活用の目安</h3><p>自分の文章のどこで話題が変わるかを考え、改行の前後を比べる活動に使えます。マスの使い方や行末の処理は学校で使う用紙と指導に合わせてください。</p>
+    <h3>授業で</h3><p>観察したことと考えたことの間で改行し、二つの段落に分けた理由を友達に伝えます。</p>
+    <h3>家庭で</h3><p>日記を書き、「うつす」で一行ずつ紙に写します。写し終えたら、句読点や段落の始まりを見比べます。</p>
+  </details>
+  <details class="panel"><summary>保存とプライバシー</summary>
+    <p>対応ブラウザでオフライン用の保存が完了すると、次からは通信がなくても使えます。作文と設定はこの端末のブラウザ内だけに保存します。名前欄の内容は画面上だけで使い、保存・印刷・書き出しには含めません。本文や題名に直接書いた名前は残ります。</p>
+    <p>共用端末では同じブラウザを使う人が一覧や「つづきから」で作文を開けます。必要な作文を書き出し、共用後は保存内容を確認してください。ブラウザのデータを消すと作文も消えます。</p>
+    <p>日本語入力の学習機能、ブラウザの拡張機能、学校の端末管理による記録は、このアプリからは止められません。</p>
+  </details>
+  <details class="panel"><summary>出典と版</summary>
+    <p><strong>原稿用紙の書き方</strong>　初期設定の主な根拠は、さいたま市「原稿用紙の使い方」です。感嘆符（！）や疑問符（？）の扱い、行末の開きかぎの置き方などは、このアプリでの表示例です。</p>
+    <p><strong>学習内容</strong>　文部科学省『小学校学習指導要領（平成29年告示）解説 国語編』第３章 第１節・第２節（44、78、101頁）。マスの使い方は学校や課題の決まりを優先してください。</p>
+    <p>まなびたね　さくぶんくん Step 4c ／ コアAPI v1.3</p>
+  </details>
+</section>
+<dialog id="confirmClear" aria-labelledby="clearTitle">
+  <h2 id="clearTitle">すべての作文と設定を消しますか？</h2>
+  <p>このブラウザ内のさくぶんくんのデータを全部消します。元に戻せません。</p>
+  <div class="choices"><button id="keep" autofocus>やめる</button><button id="erase" class="danger">全部消す</button></div>
+</dialog>
+<dialog id="toolsDialog" aria-label="どうぐ">
+  <div class="stack">
+    <button id="headerOpen">だいと なまえ</button>
+    <button id="bigger">じをおおきく</button>
+    <button id="smaller">じをちいさく</button>
+    <button class="primary" id="closeTools">とじる</button>
+  </div>
+</dialog>
+<dialog id="headerDialog" aria-labelledby="heading">
+  <form class="stack" autocomplete="off">
+    <h2 id="heading">だいと なまえ</h2>
+    <label>だい<input id="titleField" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus></label>
+    <label class="switch">なまえのぎょうをあける<input type="checkbox" id="row" role="switch" autocomplete="off"></label>
+    <div id="nameSlot"></div>
+    <div class="actions"><button type="button" id="cancel">やめる</button><button class="primary" type="submit">いれる</button></div>
+  </form>
+</dialog>
+<div class="sr" role="status" id="notice"></div>
+<div id="print-root" aria-hidden="true"></div>
+</body></html>
